@@ -1,0 +1,161 @@
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <span class="eyebrow">模型配置</span>
+      <h3>硅基流动优先的 OpenAI-compatible 设置</h3>
+      <p class="helper-text">当前搜索词管理默认通过硅基流动调用文本和视觉模型，支持直接填写、刷新模型和即时测试连接。</p>
+    </div>
+  </div>
+
+  {% if ai_status %}
+  <section class="flash-banner {% if ai_status.level == 'error' %}warning-panel{% endif %}">
+    {{ ai_status.message }}
+  </section>
+  {% endif %}
+
+  <div class="ai-config-shell">
+    <section class="panel inset-panel ai-block">
+      <div class="panel-head compact">
+        <div>
+          <span class="eyebrow">安全密钥</span>
+          <h3>单一 API Key</h3>
+        </div>
+      </div>
+      <div class="field-grid">
+        <label class="field-block full">
+          <span>AI API Key</span>
+          <input type="password" name="ai_api_key" value="{{ ai_api_key }}" placeholder="未保存时可直接输入">
+        </label>
+      </div>
+      <div class="helper-card">
+        {% if api_key_configured %}
+        当前密钥：{{ api_key_masked }}
+        {% else %}
+        未保存密钥，保存设置后会写入本地配置文件。
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="panel inset-panel ai-block">
+      <div class="panel-head compact">
+        <div>
+          <span class="eyebrow">模型提供方</span>
+          <h3>{{ ai_provider_label }}</h3>
+        </div>
+        <button
+          class="secondary-action"
+          type="button"
+          hx-post="/api/settings/ai/models"
+          hx-target="#ai-config-panel"
+          hx-swap="innerHTML"
+          hx-include="#settings-form"
+        >
+          <i data-lucide="refresh-cw"></i>
+          <span>刷新模型</span>
+        </button>
+      </div>
+      <div class="field-grid">
+        <label class="field-block full">
+          <span>AI Base URL</span>
+          <input type="text" name="ai_base_url" value="{{ ai_base_url }}" placeholder="https://api.siliconflow.cn/v1">
+        </label>
+      </div>
+      <div class="helper-card">
+        默认推荐：`{{ default_text_model }}` 用于文本模式，`{{ default_vision_model }}` 用于视觉模式。
+      </div>
+    </section>
+
+    <section class="ai-grid">
+      <section class="panel inset-panel ai-block">
+        <div class="panel-head compact">
+          <div>
+            <span class="eyebrow">文本模型</span>
+            <h3>Request 模型</h3>
+          </div>
+        </div>
+        <label class="field-block">
+          <span>AI 文本模型</span>
+          <input type="text" name="ai_model" value="{{ ai_model }}" list="ai-model-options" placeholder="{{ default_text_model }}">
+        </label>
+        <div class="helper-card">
+          推荐默认：`{{ default_text_model }}`
+        </div>
+      </section>
+
+      <section class="panel inset-panel ai-block">
+        <div class="panel-head compact">
+          <div>
+            <span class="eyebrow">视觉模型</span>
+            <h3>Vision 模型</h3>
+          </div>
+        </div>
+        <label class="field-block">
+          <span>AI 视觉模型</span>
+          <input type="text" name="ai_vision_model" value="{{ ai_vision_model }}" list="ai-model-options" placeholder="{{ default_vision_model }}">
+        </label>
+        <div class="helper-card">
+          推荐默认：`{{ default_vision_model }}`
+        </div>
+      </section>
+    </section>
+
+    <section class="panel inset-panel ai-block">
+      <div class="panel-head compact">
+        <div>
+          <span class="eyebrow">运行参数</span>
+          <h3>Request / Vision 超时</h3>
+        </div>
+        <button
+          class="ghost-action"
+          type="button"
+          hx-post="/api/settings/ai/test"
+          hx-target="#ai-config-panel"
+          hx-swap="innerHTML"
+          hx-include="#settings-form"
+        >
+          <i data-lucide="plug-zap"></i>
+          <span>测试连接</span>
+        </button>
+      </div>
+      <div class="field-grid">
+        <label class="field-block">
+          <span>REQUEST_TIMEOUT_SECONDS</span>
+          <input type="number" name="ai_request_timeout_seconds" min="1" value="{{ ai_request_timeout_seconds }}">
+        </label>
+        <label class="field-block">
+          <span>VISION_TIMEOUT_SECONDS</span>
+          <input type="number" name="ai_vision_timeout_seconds" min="1" value="{{ ai_vision_timeout_seconds }}">
+        </label>
+      </div>
+    </section>
+
+    {% if ai_test_result %}
+    <section class="panel inset-panel ai-block">
+      <div class="panel-head compact">
+        <div>
+          <span class="eyebrow">测试结果</span>
+          <h3>文本与视觉可用性</h3>
+        </div>
+      </div>
+      <div class="summary-cards detail-summary-grid">
+        <div class="summary-box">
+          <h4>文本模型</h4>
+          <span class="status-pill status-{{ 'info' if ai_test_result.text_ok else 'error' }}">{{ '通过' if ai_test_result.text_ok else '失败' }}</span>
+          <p class="helper-text">{{ ai_test_result.text_message }}</p>
+        </div>
+        <div class="summary-box">
+          <h4>视觉模型</h4>
+          <span class="status-pill status-{{ 'info' if ai_test_result.vision_ok else 'error' }}">{{ '通过' if ai_test_result.vision_ok else '失败' }}</span>
+          <p class="helper-text">{{ ai_test_result.vision_message }}</p>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <datalist id="ai-model-options">
+      {% for model in available_models %}
+      <option value="{{ model.id }}">{{ model.owned_by }}</option>
+      {% endfor %}
+    </datalist>
+  </div>
+</section>

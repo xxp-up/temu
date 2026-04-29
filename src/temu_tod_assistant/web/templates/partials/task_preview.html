@@ -1,0 +1,58 @@
+{% if error_message %}
+<div class="preview-error">
+  <strong>预览失败</strong>
+  <p>{{ error_message }}</p>
+</div>
+{% elif preview_task %}
+<div class="preview-shell">
+  <div class="summary-cards">
+    <div class="summary-box">
+      <h4>建议配置</h4>
+      <ul class="text-list compact">
+        <li>店铺：{{ store.store_name }}</li>
+        <li>类目：{{ category_rule.display_name }}</li>
+        <li>布局：{{ preview_task.layout }}</li>
+        <li>建议截止日期：{{ recommended_deadline }}</li>
+      </ul>
+    </div>
+    <div class="summary-box">
+      <h4>标题初稿预览</h4>
+      <ul class="text-list compact">
+        {% for title in title_candidates[:3] %}
+        <li>{{ title }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="keyword-preview">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">关键词预选</span>
+        <h4>系统先帮你勾前 3 个，你只改需要改的</h4>
+      </div>
+    </div>
+    <div class="keyword-list">
+      {% for item in keyword_candidates %}
+      <label class="keyword-row">
+        <input type="checkbox" name="approved_keywords" value="{{ item.keyword }}" {% if item.approved %}checked{% endif %}>
+        <div>
+          <strong>{{ item.keyword }}</strong>
+          <small>{{ item.reason }}</small>
+        </div>
+        <a class="text-link mono" href="{{ item.preview_url }}" target="_blank" rel="noreferrer">{{ item.preview_count }} 预览</a>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="summary-box">
+    <h4>节日前置建议</h4>
+    <ul class="text-list compact">
+      {% for item in seasonal_plan.upcoming_windows[:3] %}
+      <li>{{ item.holiday }} · {{ item.holiday_date }} · 适合提前 {{ item.active_windows[0] }} 天布局</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}

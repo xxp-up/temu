@@ -1,0 +1,174 @@
+scarf:
+  display_name: 方巾
+  aliases: ["头巾", "方巾", "headscarf", "scarf"]
+  sample_subjects: ["floral", "paisley", "sunflower", "butterfly", "cowgirl", "boho"]
+  sample_styles: ["boho", "minimalist", "retro", "cottagecore", "western"]
+  banned_materials: ["silk", "satin", "leather", "pvc", "faux leather"]
+  banned_features: ["custom", "personalized"]
+  title_remove_words: ["silk", "satin", "leather", "pvc", "custom", "personalized", "soft", "skin-friendly"]
+  title_templates:
+    - "[JIT] 1pc outdoor multifunctional headscarf, {pattern}, {scene}, {special_scene}, {decor}, scarf, {holiday}"
+    - "[JIT] 1pc printed square scarf, {pattern}, {scene}, {decor}, versatile hair wrap, {holiday}"
+    - "[JIT] 1pc fashion head scarf, {pattern}, {special_scene}, {decor}, lightweight accessory, {holiday}"
+  size_image_index:
+  carousel_ratio: "1:1"
+  carousel_width: 800
+  carousel_min_height: 800
+  carousel_max_size_mb: 2
+  shipping_ratio: "1:1"
+  sku_preview_must_not_use_dimension: true
+  mockup_notes:
+    - "尺寸图有就行，不强制固定序号。"
+    - "一个店铺绑定独立样机，避免跨店重复使用。"
+  special_warnings:
+    - "标题不要出现材质词和定制词。"
+
+tapestry:
+  display_name: 挂毯
+  aliases: ["挂毯", "wall tapestry", "tapestry"]
+  sample_subjects: ["botanical", "sun moon", "forest", "mandala", "vintage floral", "abstract"]
+  sample_styles: ["boho", "minimalist", "retro", "psychedelic", "cottagecore"]
+  banned_materials: ["woven", "crochet", "macrame", "lace"]
+  banned_features: ["custom", "personalized"]
+  title_remove_words: ["woven", "crochet", "lace", "custom", "personalized", "soft", "skin-friendly"]
+  title_templates:
+    - "[JIT] 1pc wall tapestry, {pattern}, {scene}, {decor}, room accent, {holiday}"
+    - "[JIT] 1pc printed hanging tapestry, {pattern}, {special_scene}, {decor}, dorm decor, {holiday}"
+    - "[JIT] 1pc decorative tapestry, {pattern}, {scene}, {decor}, home wall art, {holiday}"
+  size_image_index: 2
+  carousel_ratio: "1:1"
+  carousel_width: 800
+  carousel_min_height: 800
+  carousel_max_size_mb: 2
+  shipping_ratio: "2:3"
+  sku_preview_must_not_use_dimension: true
+  mockup_notes:
+    - "挂毯尺寸图放第二张。"
+    - "场景图尺寸要与 SKU 对应，不要用过大空间搭小尺寸。"
+  special_warnings:
+    - "避免带防水、防污、材质细节描述的图片。"
+
+tablecloth:
+  display_name: 桌布
+  aliases: ["桌布", "tablecloth", "table cover"]
+  sample_subjects: ["floral", "farmhouse", "lemon", "holiday plaid", "boho", "fruit"]
+  sample_styles: ["minimalist", "retro", "boho", "farmhouse", "festive"]
+  banned_materials: ["lace", "tassel", "hollow", "linen blend"]
+  banned_features: ["custom", "personalized"]
+  title_remove_words: ["lace", "tassel", "hollow", "linen", "custom", "personalized"]
+  title_templates:
+    - "[JIT] 1pc printed tablecloth, {pattern}, {scene}, {decor}, dining room decor, {holiday}"
+    - "[JIT] 1pc table cover, {pattern}, {special_scene}, {decor}, indoor table decor, {holiday}"
+    - "[JIT] 1pc rectangular tablecloth, {pattern}, {scene}, {decor}, party decoration, {holiday}"
+  size_image_index: 3
+  carousel_ratio: "1:1"
+  carousel_width: 800
+  carousel_min_height: 800
+  carousel_max_size_mb: 2
+  shipping_ratio: "3:2"
+  sku_preview_must_not_use_dimension: true
+  mockup_notes:
+    - "桌布尺寸图放第三张。"
+    - "创意图案发货图优先 3:2，重复花型可放宽到 1:1。"
+  special_warnings:
+    - "流苏、镂空、花边材质不符的图不要采。"
+
+stair_runner:
+  display_name: 楼梯垫
+  aliases: ["楼梯垫", "stair mat", "stair runner"]
+  sample_subjects: ["boho", "sunflower", "geometric", "floral", "cow print", "retro tile"]
+  sample_styles: ["boho", "minimalist", "retro", "farmhouse", "western"]
+  banned_materials: ["pvc", "leather", "faux leather"]
+  banned_features: ["7pcs", "11pcs", "15pcs", "custom"]
+  title_remove_words: ["pvc", "leather", "faux leather", "custom", "personalized", "7pcs", "11pcs", "15pcs"]
+  title_templates:
+    - "[JIT] 1pc printed stair mat, {pattern}, {scene}, {decor}, home step accent, {holiday}"
+    - "[JIT] 1pc anti-slip stair runner, {pattern}, {special_scene}, {decor}, hallway decor, {holiday}"
+    - "[JIT] 1pc decorative stair rug, {pattern}, {scene}, {decor}, indoor step cover, {holiday}"
+  size_image_index: 3
+  carousel_ratio: "1:1"
+  carousel_width: 800
+  carousel_min_height: 800
+  carousel_max_size_mb: 2
+  shipping_ratio: "4:1"
+  sku_preview_must_not_use_dimension: true
+  mockup_notes:
+    - "尺寸图放第三张。"
+    - "右上角不要直接标 7pcs/11pcs/15pcs，用尺寸图表达数量。"
+  special_warnings:
+    - "标题不要带 pcs 数量。"
+
+cosmetic_bag:
+  display_name: 化妆包
+  aliases: ["化妆包", "cosmetic bag", "makeup bag"]
+  sample_subjects: ["floral", "western", "coquette", "cat", "checkered", "christmas"]
+  sample_styles: ["minimalist", "retro", "cute", "cowgirl", "festive"]
+  banned_materials: ["leather", "pvc", "quilted leather"]
+  banned_features: ["brand", "custom", "personalized"]
+  title_remove_words: ["leather", "pvc", "brand", "custom", "personalized"]
+  title_templates:
+    - "[JIT] 2d flat cosmetic bag, 1pc {style} zipper pouch, {pattern}, {benefits}, {scene}, {special_scene}, {holiday}, gift-ready"
+    - "[JIT] 1pc makeup bag, {pattern}, {benefits}, {scene}, {decor}, travel organizer, {holiday}"
+    - "[JIT] 1pc zipper cosmetic pouch, {pattern}, {scene}, {special_scene}, {decor}, daily organizer, {holiday}"
+  size_image_index: 3
+  carousel_ratio: "1:1"
+  carousel_width: 800
+  carousel_min_height: 800
+  carousel_max_size_mb: 2
+  shipping_ratio: "1:1"
+  sku_preview_must_not_use_dimension: true
+  mockup_notes:
+    - "注意缝边留白与抽检风险。"
+    - "节日词和图案词可以替换，其余模板主体结构保持稳定。"
+  special_warnings:
+    - "不要出现品牌词。"
+
+bath_wrap_set:
+  display_name: 浴裙干发帽
+  aliases: ["浴裙", "干发帽", "浴裙干发帽", "bath wrap", "hair towel set"]
+  sample_subjects: ["floral", "lemon", "spa", "eucalyptus", "butterfly", "pink bow"]
+  sample_styles: ["minimalist", "cute", "spa", "retro", "coquette"]
+  banned_materials: ["silk", "lace", "terry cloth"]
+  banned_features: ["custom", "personalized"]
+  title_remove_words: ["silk", "lace", "custom", "personalized"]
+  title_templates:
+    - "[JIT] 2pcs bath wrap and hair towel set, {pattern}, {scene}, {special_scene}, practical and stylish, {holiday}"
+    - "[JIT] 2pcs printed bath towel set, {pattern}, {scene}, {decor}, spa day essential, {holiday}"
+    - "[JIT] 2pcs bath wrap set, {pattern}, {special_scene}, {decor}, beauty and bath accessory, {holiday}"
+  size_image_index: 3
+  carousel_ratio: "1:1"
+  carousel_width: 800
+  carousel_min_height: 800
+  carousel_max_size_mb: 2
+  shipping_ratio: "1:1"
+  sku_preview_must_not_use_dimension: true
+  mockup_notes:
+    - "注意清关属性维护。"
+    - "适用场景可写居家沐浴、温泉泡澡、美容 SPA。"
+  special_warnings:
+    - "保持图案和模板结构一致，不要加入敏感功能词。"
+
+diatom_mat:
+  display_name: 异形硅藻泥地垫
+  aliases: ["异形硅藻泥地垫", "硅藻泥地垫", "diatom mat"]
+  sample_subjects: ["cat", "leaf", "fruit", "cow print", "western", "funny quote"]
+  sample_styles: ["minimalist", "retro", "cute", "western", "playful"]
+  banned_materials: ["plush", "flannel", "woven"]
+  banned_features: ["custom", "personalized"]
+  title_remove_words: ["plush", "flannel", "woven", "custom", "personalized"]
+  title_templates:
+    - "[JIT] 1pc diatom mud bath mat, {pattern}, {scene}, {decor}, quick-dry floor accent, {holiday}"
+    - "[JIT] 1pc shaped floor mat, {pattern}, {special_scene}, {decor}, bathroom decor, {holiday}"
+    - "[JIT] 1pc absorbent floor mat, {pattern}, {scene}, {decor}, entryway accent, {holiday}"
+  size_image_index: 2
+  carousel_ratio: "1:1"
+  carousel_width: 800
+  carousel_min_height: 800
+  carousel_max_size_mb: 2
+  shipping_ratio: "1:1"
+  sku_preview_must_not_use_dimension: true
+  mockup_notes:
+    - "异形图必须铺满画布，透明底。"
+    - "近期严查包装和重量，新手不建议重仓。"
+  special_warnings:
+    - "注意尺寸、重量和包装抽检风险。"

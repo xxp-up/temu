@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }} | TEMU TOD Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  </head>
+  <body>
+    <div class="console-shell">
+      <aside class="nav-rail">
+        <div class="brand-block">
+          <span class="brand-kicker">TEMU TOD</span>
+          <h1>TOD Console</h1>
+          <p>本地运营控制台</p>
+        </div>
+
+        <nav class="rail-nav">
+          <a class="rail-link {% if page_name == 'dashboard' %}is-active{% endif %}" href="/">
+            <i data-lucide="layout-dashboard"></i>
+            <span>工作台</span>
+          </a>
+          <a class="rail-link {% if page_name == 'tasks' %}is-active{% endif %}" href="/tasks/new">
+            <i data-lucide="square-pen"></i>
+            <span>新建任务</span>
+          </a>
+          <a class="rail-link {% if page_name == 'master-data' %}is-active{% endif %}" href="/master-data/categories">
+            <i data-lucide="database"></i>
+            <span>基础数据</span>
+          </a>
+          <a class="rail-link {% if page_name == 'settings' %}is-active{% endif %}" href="/settings">
+            <i data-lucide="sliders-horizontal"></i>
+            <span>设置</span>
+          </a>
+          <a class="rail-link" href="https://www.temu.com/" target="_blank" rel="noreferrer">
+            <i data-lucide="external-link"></i>
+            <span>TEMU 前台</span>
+          </a>
+        </nav>
+
+        <div class="rail-note">
+          <div class="note-tag">Excel 兜底</div>
+          <p>页面是主入口，表格仍保留给批量导入和异常回退使用。</p>
+        </div>
+      </aside>
+
+      <div class="workspace-grid">
+        <section class="main-stage">
+          {% block main %}{% endblock %}
+        </section>
+        <aside class="context-panel">
+          {% block aside %}{% endblock %}
+        </aside>
+      </div>
+    </div>
+
+    <script>
+      function initConsoleIcons() {
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+      document.addEventListener("DOMContentLoaded", initConsoleIcons);
+      document.body.addEventListener("htmx:afterSettle", initConsoleIcons);
+    </script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

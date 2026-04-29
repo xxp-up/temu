@@ -1,0 +1,77 @@
+us:
+  display_name: 美国站
+  aliases: ["US", "美国", "美区", "United States"]
+  style_notes:
+    - "节日属性强，适合礼赠和家居装饰场景。"
+    - "7 月后旺季明显，链接提前上架更容易吃到推流。"
+    - "侵权风险高，图案和品牌词要谨慎。"
+  holiday_windows:
+    - name: Independence Day
+      month_day: "07-04"
+      lead_days: 45
+      suggested_tags: ["patriotic", "stars", "stripes", "red blue"]
+    - name: Prime Day
+      month_day: "07-15"
+      lead_days: 30
+      suggested_tags: ["deal", "summer", "gift"]
+    - name: Back to School
+      month_day: "08-15"
+      lead_days: 45
+      suggested_tags: ["school", "dorm", "study"]
+    - name: Labor Day
+      month_day: "09-07"
+      lead_days: 30
+      suggested_tags: ["autumn", "cozy", "home refresh"]
+    - name: Halloween
+      month_day: "10-31"
+      lead_days: 45
+      suggested_tags: ["pumpkin", "spooky", "ghost", "orange black"]
+    - name: Veterans Day
+      month_day: "11-11"
+      lead_days: 30
+      suggested_tags: ["patriotic", "honor", "gift"]
+    - name: Thanksgiving
+      month_day: "11-26"
+      lead_days: 45
+      suggested_tags: ["turkey", "harvest", "autumn", "gratitude"]
+    - name: Black Friday
+      month_day: "11-27"
+      lead_days: 30
+      suggested_tags: ["deal", "gift", "shopping"]
+    - name: Cyber Monday
+      month_day: "11-30"
+      lead_days: 30
+      suggested_tags: ["tech", "deal", "gift"]
+    - name: Christmas
+      month_day: "12-25"
+      lead_days: 45
+      suggested_tags: ["christmas", "red green", "gift", "snowflake"]
+    - name: New Year's Eve
+      month_day: "12-31"
+      lead_days: 30
+      suggested_tags: ["party", "sparkle", "gold", "celebration"]
+
+eu:
+  display_name: 欧洲站
+  aliases: ["EU", "欧洲", "欧区", "Europe"]
+  style_notes:
+    - "欧洲消费者更偏好简约线条、自然配色和克制装饰。"
+    - "同款素材建议做视觉隔离，避免过度堆砌元素。"
+    - "欧区在合规和包装信息上更敏感，避免夸大宣传。"
+  holiday_windows:
+    - name: Summer Travel
+      month_day: "06-15"
+      lead_days: 30
+      suggested_tags: ["travel", "minimal", "coastal"]
+    - name: Halloween
+      month_day: "10-31"
+      lead_days: 30
+      suggested_tags: ["pumpkin", "neutral spooky", "autumn"]
+    - name: Christmas
+      month_day: "12-25"
+      lead_days: 45
+      suggested_tags: ["minimal christmas", "natural wood", "warm neutral"]
+    - name: New Year
+      month_day: "12-31"
+      lead_days: 30
+      suggested_tags: ["celebration", "gold", "minimal party"]

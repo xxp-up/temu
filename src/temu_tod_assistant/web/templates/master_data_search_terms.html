@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+
+{% block main %}
+<div
+  x-data="$store.searchTermWorkbench"
+  x-init="init()"
+>
+  {% include "partials/master_data_tabs.html" %}
+
+  <header class="stage-header">
+    <div>
+      <span class="eyebrow">基础数据 / 搜索词管理</span>
+      <h2>把 Temu 搜索词生成、复核和复用收进后台</h2>
+      <p>按类目或按图片生成 Midjourney Explore 高命中搜索词，结果沉淀成历史记录，方便后续回看和复用。</p>
+    </div>
+  </header>
+
+  <form class="wizard-form" method="post" action="/api/master-data/search-terms/generate" enctype="multipart/form-data">
+    <input type="hidden" name="mode" x-bind:value="mode">
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">模式切换</span>
+          <h3>按类目生成，或按图片反推</h3>
+        </div>
+      </div>
+      <div class="mode-toggle">
+        <label class="mode-pill">
+          <input type="radio" value="category" x-model="mode">
+          <span>类目模式</span>
+        </label>
+        <label class="mode-pill">
+          <input type="radio" value="image" x-model="mode">
+          <span>图片模式</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">生成工作台</span>
+          <h3>输入条件</h3>
+        </div>
+      </div>
+      <div class="search-form-grid">
+        <label class="field-block">
+          <span>市场站点</span>
+          <select name="market" x-model="selectedMarket" @change="syncHoliday()">
+            <template x-for="market in marketCards" :key="market.key">
+              <option :value="market.key" x-text="market.display_name"></option>
+            </template>
+          </select>
+        </label>
+        <label class="field-block">
+          <span>返回结果条数</span>
+          <input type="number" name="requested_count" min="1" max="12" x-model="requestedCount" required>
+        </label>
+        <label class="field-block">
+          <span>是否结合节日</span>
+          <div class="toggle-row toggle-box">
+            <input type="checkbox" name="holiday_enabled" x-model="holidayEnabled" @change="syncHoliday()">
+            <span x-text="holidayEnabled ? '已开启节日约束' : '按通用词生成'"></span>
+          </div>
+        </label>
+        <label class="field-block" x-show="holidayEnabled">
+          <span>具体节日</span>
+          <select name="holiday_name" x-model="holidayName">
+            <option value="">请选择节日</option>
+            <template x-for="holiday in holidayOptions()" :key="holiday.name">
+              <option :value="holiday.name" x-text="holiday.name + ' · ' + holiday.holiday_date"></option>
+            </template>
+          </select>
+        </label>
+      </div>
+
+      <div class="search-mode-panel" x-show="mode === 'category'">
+        <label class="field-block full">
+          <span>商品类目</span>
+          <select name="category_value" x-model="selectedCategory">
+            <template x-for="category in categoryOptions" :key="category.value + category.meta">
+              <option :value="category.value" x-text="category.label + ' · ' + category.meta"></option>
+            </template>
+          </select>
+        </label>
+      </div>
+
+      <div class="search-mode-panel" x-show="mode === 'image'">
+        <div class="field-grid">
+          <label class="field-block">
+            <span>上传商品图片</span>
+            <input type="file" name="product_image" accept="image/*">
+          </label>
+          <label class="field-block">
+            <span>手填商品类目</span>
+            <input type="text" name="manual_category_value" x-model="manualCategoryValue" placeholder="例如 方巾 / 挂毯 / 楼梯垫">
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">提示词模板</span>
+          <h3>默认内置，可微调后再发给 AI</h3>
+        </div>
+      </div>
+      <label class="field-block full">
+        <span>Prompt 模板</span>
+        <textarea name="prompt_template" rows="10" x-model="promptTemplate"></textarea>
+      </label>
+      <div class="action-row left">
+        <button class="primary-action" type="submit">
+          <i data-lucide="sparkles"></i>
+          <span>生成搜索词</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">生成历史</span>
+          <h3>最近的搜索词记录</h3>
+        </div>
+      </div>
+      {% if history %}
+      <div class="data-table">
+        <table>
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>模式</th>
+              <th>市场</th>
+              <th>类目</th>
+              <th>节日</th>
+              <th>请求数</th>
+              <th>有效数</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in history %}
+            <tr>
+              <td class="mono">{{ item.created_at.isoformat(timespec="seconds") if item.created_at else "" }}</td>
+              <td>{{ "类目模式" if item.mode == "category" else "图片模式" }}</td>
+              <td>{{ market_label_map.get(item.market, item.market) }}</td>
+              <td>{{ item.category_value or "未填写" }}</td>
+              <td>{{ item.holiday_name or "未结合" }}</td>
+              <td>{{ item.requested_count }}</td>
+              <td>{{ item.result_count }}</td>
+              <td><span class="status-pill status-{{ item.status }}">{{ item.status }}</span></td>
+              <td><a class="text-link" href="/master-data/search-terms/{{ item.search_id }}">查看详情</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state narrow">
+        <i data-lucide="history"></i>
+        <p>还没有生成记录。先跑一次类目模式或图片模式，后面就能直接复用历史。</p>
+      </div>
+      {% endif %}
+    </section>
+  </form>
+</div>
+{% endblock %}
+
+{% block aside %}
+<div class="aside-stack" x-data="$store.searchTermWorkbench">
+  <section class="panel sticky-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">即时预览</span>
+        <h3>当前请求摘要</h3>
+      </div>
+    </div>
+    <div class="summary-stack">
+      <div class="summary-item"><span>模式</span><strong x-text="mode === 'category' ? '类目模式' : '图片模式'"></strong></div>
+      <div class="summary-item"><span>市场</span><strong x-text="currentMarketLabel()"></strong></div>
+      <div class="summary-item"><span>类目</span><strong x-text="resolvedCategoryValue() || '待填写'"></strong></div>
+      <div class="summary-item"><span>节日</span><strong x-text="holidayEnabled ? (holidayName || '待选择') : '不结合节日'"></strong></div>
+      <div class="summary-item"><span>结果数</span><strong x-text="requestedCount"></strong></div>
+    </div>
+    <div class="note-block">
+      <strong>即将发送的 Prompt</strong>
+      <pre class="prompt-preview" x-text="renderedPromptPreview()"></pre>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">未来节日</span>
+        <h3>当前市场可选窗口</h3>
+      </div>
+    </div>
+    <div class="holiday-stack">
+      <template x-for="holiday in holidayOptions().slice(0, 5)" :key="holiday.name + holiday.holiday_date">
+        <article class="holiday-card">
+          <strong x-text="holiday.name"></strong>
+          <small class="mono" x-text="holiday.holiday_date"></small>
+          <span x-text="'剩余 ' + holiday.days_left + ' 天'"></span>
+        </article>
+      </template>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">最近记录</span>
+        <h3>快速回看</h3>
+      </div>
+    </div>
+    {% if recent_history %}
+    <ul class="history-list">
+      {% for item in recent_history %}
+      <li>
+        <a class="history-link" href="/master-data/search-terms/{{ item.search_id }}">
+          <strong>{{ item.category_value or "未填写类目" }}</strong>
+          <small>{{ market_label_map.get(item.market, item.market) }} · {{ item.result_count }}/{{ item.requested_count }}</small>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="helper-text">还没有历史记录。</p>
+    {% endif %}
+  </section>
+
+  {% if ai_warnings %}
+  <section class="panel warning-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">AI 配置</span>
+        <h3>生成前先补齐这些项</h3>
+      </div>
+    </div>
+    <ul class="warning-list">
+      {% for warning in ai_warnings %}
+      <li>{{ warning }}</li>
+      {% endfor %}
+    </ul>
+    <a class="secondary-action" href="/settings">去设置页</a>
+  </section>
+  {% endif %}
+
+  {% if system_warnings %}
+  <section class="panel warning-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">系统提醒</span>
+        <h3>这些配置不影响当前工具</h3>
+      </div>
+    </div>
+    <ul class="warning-list">
+      {% for warning in system_warnings %}
+      <li>{{ warning }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.searchTermWorkbenchPayload = {
+    categoryOptions: {{ category_options | tojson | safe }},
+    marketCards: {{ market_cards | tojson | safe }},
+    upcomingHolidayMap: {{ upcoming_holiday_map | tojson | safe }},
+    defaultMarket: '{{ default_market }}',
+    defaultPromptTemplate: {{ default_prompt_template | tojson | safe }}
+  };
+
+  document.addEventListener("alpine:init", () => {
+    Alpine.store("searchTermWorkbench", createSearchTermWorkbench(window.searchTermWorkbenchPayload));
+  });
+
+  function createSearchTermWorkbench(payload) {
+    return {
+      mode: "category",
+      categoryOptions: payload.categoryOptions || [],
+      marketCards: payload.marketCards || [],
+      upcomingHolidayMap: payload.upcomingHolidayMap || {},
+      selectedMarket: payload.defaultMarket || "us",
+      selectedCategory: "",
+      manualCategoryValue: "",
+      requestedCount: 6,
+      holidayEnabled: false,
+      holidayName: "",
+      promptTemplate: payload.defaultPromptTemplate || "",
+      init() {
+        this.selectedCategory = (this.categoryOptions[0] || {}).value || "";
+        if (!this.marketCards.find((item) => item.key === this.selectedMarket) && this.marketCards.length) {
+          this.selectedMarket = this.marketCards[0].key;
+        }
+        this.syncHoliday();
+      },
+      holidayOptions() {
+        return this.upcomingHolidayMap[this.selectedMarket] || [];
+      },
+      syncHoliday() {
+        const names = this.holidayOptions().map((item) => item.name);
+        if (!this.holidayEnabled) {
+          this.holidayName = "";
+          return;
+        }
+        if (!names.includes(this.holidayName)) {
+          this.holidayName = names[0] || "";
+        }
+      },
+      currentMarketLabel() {
+        return (this.marketCards.find((item) => item.key === this.selectedMarket) || {}).display_name || this.selectedMarket;
+      },
+      resolvedCategoryValue() {
+        return this.mode === "image" ? this.manualCategoryValue.trim() : this.selectedCategory;
+      },
+      renderedPromptPreview() {
+        const holidayLine = this.holidayEnabled && this.holidayName ? `节日限定：${this.holidayName}。` : "";
+        return (this.promptTemplate || "")
+          .replaceAll("{商品类目}", this.resolvedCategoryValue() || "未指定类目")
+          .replaceAll("{节假日}", this.holidayEnabled ? this.holidayName : "")
+          .replaceAll("{返回结果条数}", String(this.requestedCount || 6))
+          .replaceAll("{市场站点}", this.currentMarketLabel())
+          .replaceAll("{节日要求}", holidayLine)
+          .trim();
+      }
+    };
+  }
+</script>
+{% endblock %}

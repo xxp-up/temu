@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block main %}
+<header class="stage-header">
+  <div>
+    <span class="eyebrow">系统设置</span>
+    <h2>维护密钥、模型和运行参数</h2>
+    <p>把搜索词管理用到的硅基流动配置集中放在这里，支持直接填写、拉模型列表和快速测试连接。</p>
+  </div>
+</header>
+
+{% if flash %}
+<section class="flash-banner">{{ flash }}</section>
+{% endif %}
+
+<form id="settings-form" method="post" action="/api/settings">
+  <section id="ai-config-panel">
+    {% include "partials/settings_ai_panel.html" %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <span class="eyebrow">系统参数</span>
+        <h3>默认市场、浏览器与运行模式</h3>
+      </div>
+    </div>
+    <div class="field-grid">
+    <label class="field-block">
+      <span>Temu 管理工具路径</span>
+      <input type="text" name="temu_tool_path" value="{{ config.temu_tool_path or '' }}">
+    </label>
+    <label class="field-block">
+      <span>方果路径</span>
+      <input type="text" name="fangguo_path" value="{{ config.fangguo_path or '' }}">
+    </label>
+    <label class="field-block">
+      <span>图管家路径</span>
+      <input type="text" name="image_manager_path" value="{{ config.image_manager_path or '' }}">
+    </label>
+    <label class="field-block">
+      <span>TUME 路径</span>
+      <input type="text" name="tume_path" value="{{ config.tume_path or '' }}">
+    </label>
+    <label class="field-block">
+      <span>默认浏览器</span>
+      <select name="default_browser">
+        <option value="chrome" {% if config.default_browser == 'chrome' %}selected{% endif %}>Chrome</option>
+        <option value="edge" {% if config.default_browser == 'edge' %}selected{% endif %}>Edge</option>
+      </select>
+    </label>
+    <label class="field-block">
+      <span>默认市场</span>
+      <select name="default_market">
+        <option value="us" {% if config.default_market == 'us' %}selected{% endif %}>美国站</option>
+        <option value="eu" {% if config.default_market == 'eu' %}selected{% endif %}>欧洲站</option>
+      </select>
+    </label>
+    <label class="toggle-row">
+      <input type="checkbox" name="dry_run" {% if config.dry_run %}checked{% endif %}>
+      <span>保持 dry-run 模式</span>
+    </label>
+    <div class="full action-row left">
+      <button class="primary-action" type="submit">保存系统设置</button>
+    </div>
+    </div>
+  </section>
+</form>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <span class="eyebrow">店铺卡片</span>
+      <h3>建任务时自动带出默认值</h3>
+    </div>
+  </div>
+  <div class="settings-grid">
+    <div class="store-wall">
+      {% if stores %}
+      {% for store in stores %}
+      <article class="store-card">
+        <h4>{{ store.store_name }}</h4>
+        <ul class="text-list compact">
+          <li class="mono">{{ store.store_id }}</li>
+          <li>浏览器：{{ store.browser_profile or "未设置" }}</li>
+          <li>模板店铺：{{ store.template_store_name or "未设置" }}</li>
+          <li>目标仓：{{ store.warehouse_target or "未设置" }}</li>
+          <li>样机包：{{ store.mockup_pack_id or "未设置" }}</li>
+        </ul>
+        <a class="text-link" href="/settings?store_id={{ store.store_id }}">编辑这张卡</a>
+      </article>
+      {% endfor %}
+      {% else %}
+      <div class="empty-state narrow">
+        <i data-lucide="store"></i>
+        <p>先新增第一张店铺卡，后面新建任务就不用再填仓库和模板店铺了。</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <form class="field-grid panel inset-panel" method="post" action="/api/stores">
+      <input type="hidden" name="store_id" value="{{ editing_store.store_id if editing_store else '' }}">
+      <label class="field-block">
+        <span>店铺名称</span>
+        <input type="text" name="store_name" value="{{ editing_store.store_name if editing_store else '' }}" required>
+      </label>
+      <label class="field-block">
+        <span>浏览器配置名</span>
+        <input type="text" name="browser_profile" value="{{ editing_store.browser_profile if editing_store else 'chrome-profile' }}">
+      </label>
+      <label class="field-block">
+        <span>模板店铺名</span>
+        <input type="text" name="template_store_name" value="{{ editing_store.template_store_name if editing_store else '' }}">
+      </label>
+      <label class="field-block">
+        <span>目标仓库</span>
+        <input type="text" name="warehouse_target" value="{{ editing_store.warehouse_target if editing_store else '义乌' }}">
+      </label>
+      <label class="field-block">
+        <span>样机包编号</span>
+        <input type="text" name="mockup_pack_id" value="{{ editing_store.mockup_pack_id if editing_store else '' }}">
+      </label>
+      <label class="field-block full">
+        <span>备注</span>
+        <textarea name="operator_note" rows="3">{{ editing_store.operator_note if editing_store else '' }}</textarea>
+      </label>
+      <div class="full action-row left">
+        <button class="primary-action" type="submit">{{ "更新店铺卡" if editing_store else "新增店铺卡" }}</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <span class="eyebrow">竞品导入</span>
+      <h3>仍然保留 Excel 兜底入口</h3>
+    </div>
+  </div>
+  <form class="field-grid" method="post" action="/api/competitors/import" enctype="multipart/form-data">
+    <label class="field-block full">
+      <span>上传 competitors.xlsx</span>
+      <input type="file" name="competitors_file" accept=".xlsx">
+    </label>
+    <div class="full action-row left">
+      <button class="secondary-action" type="submit">导入竞品表</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block aside %}
+<div class="aside-stack">
+  <section class="panel sticky-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">硅基流动</span>
+        <h3>推荐配置顺序</h3>
+      </div>
+    </div>
+    <ol class="check-list">
+      <li>先填写单个 API Key，再刷新模型列表。</li>
+      <li>文本模型优先用 `Qwen/Qwen2.5-7B-Instruct`。</li>
+      <li>视觉模型优先用 `Qwen/Qwen3-VL-32B-Instruct`。</li>
+      <li>保存前先做一次文本和视觉双测试。</li>
+    </ol>
+  </section>
+
+  {% if system_warnings %}
+  <section class="panel warning-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">当前告警</span>
+        <h3>这些不会影响模型配置</h3>
+      </div>
+    </div>
+    <ul class="warning-list">
+      {% for warning in system_warnings %}
+      <li>{{ warning }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+chrome_profile_path: profiles/chrome
+edge_profile_path: profiles/edge
+download_root: downloads
+retry_limit: 3
+scroll_step: 1500
+dedupe_threshold: 6
+default_layout: Any
+magic_region_priority:
+  - US
+  - CA
+  - DE
+ai_provider: siliconflow
+ai_base_url: https://api.siliconflow.cn/v1
+ai_model: Qwen/Qwen2.5-7B-Instruct
+ai_vision_model: Qwen/Qwen3-VL-32B-Instruct
+ai_api_key:
+ai_request_timeout_seconds: 90
+ai_vision_timeout_seconds: 90
+temu_tool_path:
+fangguo_path:
+image_manager_path:
+tume_path:
+workspace_root: .
+database_path: .temu_tod.db
+output_root: output
+dry_run: true
+default_browser: chrome
+default_market: us
+browser_timeout_ms: 30000
+collector_base_url: https://www.midjourney.com/explore
+search_url_template: https://www.midjourney.com/explore?tab=top&q={query}
+mj_search_input_selector: input[type='search']
+mj_images_tab_selector: text=Images
+mj_image_selector: img
+mj_login_hint_selector: text=Sign in
+mj_results_wait_selector: img
+manual_checkpoint_timeout_seconds: 900

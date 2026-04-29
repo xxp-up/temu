@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block main %}
+{% include "partials/master_data_tabs.html" %}
+<header class="stage-header">
+  <div>
+    <span class="eyebrow">基础数据 / 商品类目</span>
+    <h2>把类目主档和规格明细收进后台</h2>
+    <p>这里先独立维护类目基础数据，不改现有任务规则链路；后续如果要打通，优先复用现有 rule key 会更稳。</p>
+  </div>
+  <a class="primary-action" href="/master-data/categories/new">
+    <i data-lucide="folder-plus"></i>
+    <span>新建类目</span>
+  </a>
+</header>
+
+{% if flash %}
+<section class="flash-banner">{{ flash }}</section>
+{% endif %}
+
+<section class="metric-strip">
+  <article class="metric-card">
+    <span>类目总数</span>
+    <strong>{{ stats.total_categories }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>启用类目</span>
+    <strong>{{ stats.active_categories }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>停用类目</span>
+    <strong>{{ stats.inactive_categories }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>规格总数</span>
+    <strong>{{ stats.total_specs }}</strong>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <span class="eyebrow">检索与筛选</span>
+      <h3>默认只看启用类目</h3>
+    </div>
+  </div>
+  <form class="toolbar-grid" method="get" action="/master-data/categories">
+    <label class="field-block">
+      <span>搜索编码 / 名称</span>
+      <input type="text" name="q" value="{{ filter_query }}" placeholder="例如 scarf / 方巾">
+    </label>
+    <label class="field-block">
+      <span>状态筛选</span>
+      <select name="status">
+        <option value="active" {% if filter_status == 'active' %}selected{% endif %}>启用</option>
+        <option value="inactive" {% if filter_status == 'inactive' %}selected{% endif %}>停用</option>
+        <option value="all" {% if filter_status == 'all' %}selected{% endif %}>全部</option>
+      </select>
+    </label>
+    <div class="toolbar-actions">
+      <button class="secondary-action" type="submit">应用筛选</button>
+      <a class="ghost-action" href="/master-data/categories">重置</a>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <span class="eyebrow">类目清单</span>
+      <h3>按编码和名称快速定位</h3>
+    </div>
+  </div>
+  {% if categories %}
+  <div class="data-table">
+    <table>
+      <thead>
+        <tr>
+          <th>类目编码</th>
+          <th>类目名称</th>
+          <th>规格数</th>
+          <th>状态</th>
+          <th>更新时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for category in categories %}
+        <tr>
+          <td class="mono">{{ category.category_code }}</td>
+          <td>{{ category.category_name }}</td>
+          <td>{{ category.spec_count }}</td>
+          <td>
+            <span class="status-pill status-{{ category.status }}">{{ status_label_map.get(category.status, category.status) }}</span>
+          </td>
+          <td class="mono">{{ category.updated_at.isoformat(timespec="seconds") if category.updated_at else "" }}</td>
+          <td>
+            <div class="table-actions">
+              <a class="text-link" href="/master-data/categories/{{ category.category_id }}">查看 / 编辑</a>
+              <form class="inline-form" method="post" action="/api/master-data/categories/{{ category.category_id }}/status">
+                <input type="hidden" name="status" value="{{ 'inactive' if category.status == 'active' else 'active' }}">
+                <button class="table-action-button" type="submit">{{ '停用' if category.status == 'active' else '启用' }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i data-lucide="database"></i>
+    <p>当前筛选条件下还没有类目记录。先新建一个类目主档，再继续补规格明细。</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block aside %}
+<div class="aside-stack">
+  <section class="panel sticky-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">维护建议</span>
+        <h3>先把编码定稳</h3>
+      </div>
+    </div>
+    <ol class="check-list">
+      <li>如果类目将来要和任务规则打通，优先复用现有 rule key。</li>
+      <li>类目先保存主档，再逐条维护规格，避免把多规格塞进单字段。</li>
+      <li>v1 只做非负数校验，价格链路关系先由人工判断。</li>
+    </ol>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">现有规则 key</span>
+        <h3>这些编码可优先复用</h3>
+      </div>
+    </div>
+    <div class="pill-list">
+      {% for key in existing_rule_keys %}
+      <span class="pill-item mono">{{ key }}</span>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if system_warnings %}
+  <section class="panel warning-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">环境提醒</span>
+        <h3>当前仍可先做主数据</h3>
+      </div>
+    </div>
+    <ul class="warning-list">
+      {% for warning in system_warnings %}
+      <li>{{ warning }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

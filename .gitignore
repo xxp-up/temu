@@ -1,0 +1,29 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Test/cache artifacts
+.pytest_cache/
+.pytest_tmp/
+
+# Packaging artifacts
+*.egg-info/
+build/
+dist/
+
+# Local runtime data
+config.yaml
+.temu_tod.db
+downloads/
+output/
+profiles/
+uploads/
+
+# Environment / editor
+.env
+.venv/
+venv/
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store

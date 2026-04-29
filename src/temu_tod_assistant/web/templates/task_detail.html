@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block main %}
+<header class="stage-header">
+  <div>
+    <span class="eyebrow">任务详情</span>
+    <h2>{{ task.task_id }}</h2>
+    <p>{{ store.store_name }} · {{ category_rule.display_name }} · {{ market_rule.display_name }}</p>
+  </div>
+  <div class="header-actions">
+    <a class="secondary-action" href="/tasks/new?category={{ task.category_template }}&store_id={{ task.store_id }}&market={{ task.market }}">复制为新任务</a>
+    <form method="post" action="/api/tasks/{{ task.task_id }}/run">
+      <button type="submit" class="primary-action">运行任务</button>
+    </form>
+  </div>
+</header>
+
+<section class="metric-strip">
+  <article class="metric-card">
+    <span>状态</span>
+    <strong>{{ task_summary.status if task_summary else "pending" }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>关键词数</span>
+    <strong>{{ keyword_candidates | length }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>保留图片</span>
+    <strong>{{ run_summary.processed_images if run_summary else 0 }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>验证告警</span>
+    <strong>{{ manifest.validation_issues | length if manifest else 0 }}</strong>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <span class="eyebrow">publish_pack 摘要</span>
+      <h3>先看结果，再决定下一步</h3>
+    </div>
+  </div>
+  {% if manifest %}
+  <div class="summary-cards">
+    <div class="summary-box">
+      <h4>标题候选</h4>
+      <ul class="text-list">
+        {% for title in manifest.title_candidates %}
+        <li>{{ title }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="summary-box">
+      <h4>输出目录</h4>
+      <p class="mono">output/{{ task.task_id }}</p>
+      <ul class="text-list">
+        <li>保留图片：{{ run_summary.processed_images if run_summary else 0 }}</li>
+        <li>重复图片：{{ run_summary.duplicates if run_summary else 0 }}</li>
+        <li>验证告警：{{ manifest.validation_issues | length }}</li>
+      </ul>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i data-lucide="hourglass"></i>
+    <p>任务还没跑出 `publish_pack`，先点击“运行任务”。</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <span class="eyebrow">关键词抽屉</span>
+      <h3>可取消或替换预选词</h3>
+    </div>
+  </div>
+  {% if keyword_candidates %}
+  <form class="keyword-list" method="post" action="/api/tasks/{{ task.task_id }}/keywords">
+    {% for item in keyword_candidates %}
+    <label class="keyword-row">
+      <input type="checkbox" name="approved_keywords" value="{{ item.keyword }}" {% if item.approved %}checked{% endif %}>
+      <div>
+        <strong>{{ item.keyword }}</strong>
+        <small>{{ item.reason }}</small>
+      </div>
+      <a class="text-link mono" href="{{ item.preview_url }}" target="_blank" rel="noreferrer">预览</a>
+    </label>
+    {% endfor %}
+    <button class="secondary-action" type="submit">保存关键词选择</button>
+  </form>
+  {% else %}
+  <p class="helper-text">还没有关键词数据，先运行一次或通过页面创建任务。</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <span class="eyebrow">运行日志</span>
+      <h3>最近执行记录</h3>
+    </div>
+  </div>
+  {% if task_events %}
+  <div class="log-list">
+    {% for event in task_events %}
+    <article class="log-item">
+      <div class="log-meta">
+        <span class="status-pill status-{{ event.level }}">{{ event.level }}</span>
+        <strong>{{ event.stage }}</strong>
+        <small class="mono">{{ event.created_at }}</small>
+      </div>
+      <p>{{ event.message }}</p>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="helper-text">当前还没有运行日志。</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block aside %}
+<div class="aside-stack">
+  <section class="panel sticky-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">任务配置</span>
+        <h3>基础参数</h3>
+      </div>
+    </div>
+    <div class="summary-stack">
+      <div class="summary-item"><span>店铺</span><strong>{{ store.store_name }}</strong></div>
+      <div class="summary-item"><span>市场</span><strong>{{ market_rule.display_name }}</strong></div>
+      <div class="summary-item"><span>类目</span><strong>{{ category_rule.display_name }}</strong></div>
+      <div class="summary-item"><span>节日</span><strong>{{ task.holiday_tag or "未指定" }}</strong></div>
+      <div class="summary-item"><span>布局</span><strong>{{ task.layout }}</strong></div>
+      <div class="summary-item"><span>截止日期</span><strong>{{ task.publish_deadline.isoformat() if task.publish_deadline else "自动" }}</strong></div>
+    </div>
+    <div class="note-block">
+      <strong>下一步建议</strong>
+      <ul class="hint-list">
+        {% for step in next_steps %}
+        <li>{{ step }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">生成文件</span>
+        <h3>输出清单</h3>
+      </div>
+    </div>
+    {% if output_files %}
+    <ul class="file-list">
+      {% for file in output_files[:18] %}
+      <li class="mono">{{ file }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="helper-text">还没有输出文件。</p>
+    {% endif %}
+  </section>
+
+  {% if system_warnings %}
+  <section class="panel warning-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">环境提醒</span>
+        <h3>这些配置还没补齐</h3>
+      </div>
+    </div>
+    <ul class="warning-list">
+      {% for warning in system_warnings %}
+      <li>{{ warning }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

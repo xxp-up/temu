@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block main %}
+{% include "partials/master_data_tabs.html" %}
+
+<header class="stage-header">
+  <div>
+    <span class="eyebrow">基础数据 / 搜索词管理</span>
+    <h2>{{ search_record.search_id }}</h2>
+    <p>{{ market_label_map.get(search_record.market, search_record.market) }} · {{ "类目模式" if search_record.mode == "category" else "图片模式" }} · {{ search_record.category_value or "未填写类目" }}</p>
+  </div>
+  <div class="header-actions">
+    <a class="ghost-action" href="/master-data/search-terms">返回工作台</a>
+    <a class="secondary-action" href="/master-data/search-terms">
+      <i data-lucide="sparkles"></i>
+      <span>再生成一组</span>
+    </a>
+  </div>
+</header>
+
+{% if search_record.error_message %}
+<section class="flash-banner {% if search_record.status == 'failed' %}warning-panel{% endif %}">
+  {{ search_record.error_message }}
+</section>
+{% endif %}
+
+<section class="metric-strip">
+  <article class="metric-card">
+    <span>状态</span>
+    <strong>{{ search_record.status }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>请求条数</span>
+    <strong>{{ search_record.requested_count }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>有效结果</span>
+    <strong>{{ search_record.result_count }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>创建时间</span>
+    <strong class="metric-time mono">{{ search_record.created_at.isoformat(timespec="seconds") if search_record.created_at else "" }}</strong>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <span class="eyebrow">输入条件</span>
+      <h3>本次生成使用的上下文</h3>
+    </div>
+  </div>
+  <div class="summary-cards detail-summary-grid">
+    <div class="summary-box">
+      <h4>基础参数</h4>
+      <ul class="text-list">
+        <li>模式：{{ "类目模式" if search_record.mode == "category" else "图片模式" }}</li>
+        <li>市场：{{ market_label_map.get(search_record.market, search_record.market) }}</li>
+        <li>类目：{{ search_record.category_value or "未填写" }}</li>
+        <li>节日：{{ search_record.holiday_name or "不结合节日" }}</li>
+        <li>请求条数：{{ search_record.requested_count }}</li>
+      </ul>
+    </div>
+    <div class="summary-box">
+      <h4>附加输入</h4>
+      <ul class="text-list">
+        <li>节日开关：{{ "已开启" if search_record.holiday_enabled else "未开启" }}</li>
+        <li>图片路径：{{ search_record.image_path or "未上传" }}</li>
+        <li>结果状态：{{ search_record.status }}</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <span class="eyebrow">Prompt 记录</span>
+      <h3>实际发送给 AI 的内容</h3>
+    </div>
+  </div>
+  <pre class="prompt-preview large">{{ search_record.rendered_prompt }}</pre>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <span class="eyebrow">生成结果</span>
+      <h3>英文关键词可直接复制到 Explore</h3>
+    </div>
+    {% if search_results %}
+    <button class="secondary-action" type="button" data-copy-all-keywords>
+      <i data-lucide="copy"></i>
+      <span>批量复制英文关键词</span>
+    </button>
+    {% endif %}
+  </div>
+  {% if search_results %}
+  <div class="data-table">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>英文关键词</th>
+          <th>中文释义</th>
+          <th>主体词</th>
+          <th>风格词</th>
+          <th>复制</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in search_results %}
+        <tr>
+          <td>{{ item.rank }}</td>
+          <td class="mono" data-keyword-value>{{ item.english_keyword }}</td>
+          <td>{{ item.chinese_explanation }}</td>
+          <td>{{ item.subject_tag }}</td>
+          <td>{{ item.style_tag }}</td>
+          <td>
+            <button class="table-action-button" type="button" data-copy-text="{{ item.english_keyword }}">复制</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i data-lucide="triangle-alert"></i>
+    <p>这次没有留下可用结果。先检查 AI 配置、图片模式的视觉模型，或者调整 Prompt 后重新生成。</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block aside %}
+<div class="aside-stack">
+  <section class="panel sticky-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">记录摘要</span>
+        <h3>{{ search_record.category_value or "未填写类目" }}</h3>
+      </div>
+    </div>
+    <div class="summary-stack">
+      <div class="summary-item"><span>市场</span><strong>{{ market_label_map.get(search_record.market, search_record.market) }}</strong></div>
+      <div class="summary-item"><span>节日</span><strong>{{ search_record.holiday_name or "不结合节日" }}</strong></div>
+      <div class="summary-item"><span>有效结果</span><strong>{{ search_record.result_count }}</strong></div>
+      <div class="summary-item"><span>图片</span><strong>{{ "已上传" if search_record.image_path else "无" }}</strong></div>
+    </div>
+    {% set market_holidays = upcoming_holiday_map.get(search_record.market, []) %}
+    {% if market_holidays %}
+    <div class="note-block">
+      <strong>当前市场后续节日</strong>
+      <ul class="hint-list">
+        {% for holiday in market_holidays[:4] %}
+        <li>{{ holiday.name }} · {{ holiday.holiday_date }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">最近记录</span>
+        <h3>继续复用历史</h3>
+      </div>
+    </div>
+    {% if recent_history %}
+    <ul class="history-list">
+      {% for item in recent_history %}
+      <li>
+        <a class="history-link" href="/master-data/search-terms/{{ item.search_id }}">
+          <strong>{{ item.category_value or "未填写类目" }}</strong>
+          <small>{{ market_label_map.get(item.market, item.market) }} · {{ item.result_count }}/{{ item.requested_count }}</small>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="helper-text">暂无最近记录。</p>
+    {% endif %}
+  </section>
+
+  {% if ai_warnings %}
+  <section class="panel warning-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">AI 配置</span>
+        <h3>如果要重试，先看这里</h3>
+      </div>
+    </div>
+    <ul class="warning-list">
+      {% for warning in ai_warnings %}
+      <li>{{ warning }}</li>
+      {% endfor %}
+    </ul>
+    <a class="secondary-action" href="/settings">去设置页</a>
+  </section>
+  {% endif %}
+
+  {% if system_warnings %}
+  <section class="panel warning-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">系统提醒</span>
+        <h3>当前不影响历史查看</h3>
+      </div>
+    </div>
+    <ul class="warning-list">
+      {% for warning in system_warnings %}
+      <li>{{ warning }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function copyToClipboard(text) {
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("[data-copy-text]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        await copyToClipboard(button.getAttribute("data-copy-text") || "");
+      });
+    });
+    const copyAllButton = document.querySelector("[data-copy-all-keywords]");
+    if (copyAllButton) {
+      copyAllButton.addEventListener("click", async () => {
+        const joined = Array.from(document.querySelectorAll("[data-keyword-value]"))
+          .map((node) => node.textContent.trim())
+          .filter(Boolean)
+          .join("\n");
+        await copyToClipboard(joined);
+      });
+    }
+  });
+</script>
+{% endblock %}

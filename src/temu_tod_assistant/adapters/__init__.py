@@ -1,0 +1,1 @@
+"""Automation and desktop adapters."""

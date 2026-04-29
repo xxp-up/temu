@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+
+{% block main %}
+<div
+  x-data="taskWizard({
+    categories: {{ category_ui | tojson | safe }},
+    markets: {{ market_ui | tojson | safe }},
+    stores: {{ store_ui | tojson | safe }},
+    layoutDefaults: {{ layout_defaults | tojson | safe }},
+    selectedCategory: '{{ selected_category }}',
+    selectedMarket: '{{ selected_market }}',
+    selectedStore: '{{ selected_store_id }}',
+    selectedHoliday: '{{ holiday_tag }}',
+    defaultMarket: '{{ default_market }}'
+  })"
+  x-init="init()"
+>
+  <header class="stage-header">
+    <div>
+      <span class="eyebrow">4 步任务向导</span>
+      <h2>尽量只点选，不手填</h2>
+      <p>先选店铺，再选类目和节日，系统会自动带出布局、数量和关键词预选。</p>
+    </div>
+  </header>
+
+  {% if flash %}
+  <section class="flash-banner">{{ flash }}</section>
+  {% endif %}
+
+  {% if stores %}
+  <form id="task-form" class="wizard-form" method="post" action="/api/tasks" enctype="multipart/form-data">
+    <input type="hidden" name="store_id" value="{{ selected_store_id }}" x-bind:value="selectedStore">
+    <input type="hidden" name="category_template" value="{{ selected_category }}" x-bind:value="selectedCategory">
+    <input type="hidden" name="seed_mode" value="guided_selection" x-bind:value="seedMode">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Step 1</span>
+          <h3>选店铺</h3>
+        </div>
+      </div>
+      <div class="card-grid two-col">
+        {% for store in stores %}
+        <label class="selection-card">
+          <input type="radio" value="{{ store.store_id }}" x-model="selectedStore" @change="remember()" {% if selected_store_id == store.store_id or (loop.first and not selected_store_id) %}checked{% endif %}>
+          <strong>{{ store.store_name }}</strong>
+          <span>{{ store.warehouse_target or "未设仓库" }}</span>
+          <small class="mono">{{ store.browser_profile or "chrome-profile" }}</small>
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Step 2</span>
+          <h3>选任务模板</h3>
+        </div>
+      </div>
+      <div class="field-grid">
+        <label class="field-block">
+          <span>市场站点</span>
+          <select name="market" x-model="selectedMarket" @change="refreshMarket(); remember()">
+            {% for market in markets %}
+            <option value="{{ market.key }}">{{ market.display_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field-block">
+          <span>节日方向</span>
+          <select name="holiday_tag" x-model="selectedHoliday" @change="remember()">
+            <option value="">不指定节日</option>
+            <template x-for="holiday in holidayOptions()" :key="holiday.name">
+              <option :value="holiday.name" x-text="holiday.name"></option>
+            </template>
+          </select>
+        </label>
+        <label class="field-block">
+          <span>图片模式</span>
+          <select name="image_mode" x-model="imageMode">
+            <option value="both">两种都生成</option>
+            <option value="collected_edit">只走采集图二改</option>
+            <option value="ai_generate">只走 AI 生图</option>
+          </select>
+        </label>
+        <label class="field-block">
+          <span>执行方式</span>
+          <select name="run_mode" x-model="runMode">
+            <option value="preview_then_run">先预览再运行</option>
+            <option value="save_draft">只保存草稿</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="quick-grid compact-grid">
+        {% for category in categories %}
+        <label class="quick-card category-card">
+          <input type="radio" value="{{ category.key }}" x-model="selectedCategory" @change="refreshCategory(); remember()" {% if selected_category == category.key or (loop.first and not selected_category) %}checked{% endif %}>
+          <h4>{{ category.display_name }}</h4>
+          <p>{{ category.subjects | join(" / ") }}</p>
+          <small>{{ category.styles | join(" / ") }}</small>
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Step 3</span>
+          <h3>设任务起点</h3>
+        </div>
+      </div>
+      <div class="mode-toggle">
+        <label class="mode-pill">
+          <input type="radio" value="reference_image" x-model="seedMode">
+          <span>上传参考图</span>
+        </label>
+        <label class="mode-pill">
+          <input type="radio" value="guided_selection" x-model="seedMode" checked>
+          <span>纯选择式建任务</span>
+        </label>
+      </div>
+
+      <div class="seed-panels">
+        <div class="seed-panel" x-show="seedMode === 'reference_image'">
+          <label class="field-block full">
+            <span>上传参考图</span>
+            <input type="file" name="seed_image" accept="image/*">
+          </label>
+          <p class="helper-text">适合你已经有前端参考图的情况，系统会结合文件名和类目默认值生成候选搜索词。</p>
+        </div>
+
+        <div class="seed-panel" x-show="seedMode === 'guided_selection'">
+          <div class="field-block full">
+            <span>主体标签</span>
+            <div class="chip-cloud">
+              <template x-for="tag in currentCategory().sample_subjects || []" :key="tag">
+                <button class="chip-button" type="button" :class="{ 'is-selected': selectedSubjects.includes(tag) }" @click="toggleSubject(tag)" x-text="tag"></button>
+              </template>
+            </div>
+            <template x-for="tag in selectedSubjects" :key="'subject-' + tag">
+              <input type="hidden" name="subject_tags" :value="tag">
+            </template>
+          </div>
+
+          <div class="field-block full">
+            <span>风格标签</span>
+            <div class="chip-cloud">
+              <template x-for="tag in currentCategory().sample_styles || []" :key="tag">
+                <button class="chip-button" type="button" :class="{ 'is-selected': selectedStyles.includes(tag) }" @click="toggleStyle(tag)" x-text="tag"></button>
+              </template>
+            </div>
+            <template x-for="tag in selectedStyles" :key="'style-' + tag">
+              <input type="hidden" name="style_tags" :value="tag">
+            </template>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Step 4</span>
+          <h3>预览并运行</h3>
+        </div>
+      </div>
+
+      <details class="advanced-panel">
+        <summary>高级设置</summary>
+        <div class="field-grid">
+          <label class="field-block">
+            <span>默认布局</span>
+            <select name="layout" x-model="layout">
+              <option value="Any">Any</option>
+              <option value="Square">Square</option>
+              <option value="Wide">Wide</option>
+              <option value="Tall">Tall</option>
+            </select>
+          </label>
+          <label class="field-block">
+            <span>候选词数量</span>
+            <input type="number" name="keyword_count" min="1" max="12" x-model="keywordCount">
+          </label>
+          <label class="field-block">
+            <span>每词下载数</span>
+            <input type="number" name="images_per_keyword" min="1" max="20" x-model="imagesPerKeyword">
+          </label>
+          <label class="field-block">
+            <span>截止上架日期</span>
+            <input type="date" name="publish_deadline" x-model="publishDeadline">
+          </label>
+          <label class="field-block full">
+            <span>备注</span>
+            <textarea name="notes" rows="3" placeholder="比如：先试一轮美区圣诞方巾"></textarea>
+          </label>
+        </div>
+      </details>
+
+      <div class="action-row">
+        <button
+          type="button"
+          class="secondary-action"
+          hx-post="/api/tasks/preview"
+          hx-target="#preview-panel"
+          hx-swap="innerHTML"
+          hx-encoding="multipart/form-data"
+          hx-include="#task-form"
+        >
+          生成预览
+        </button>
+        <button type="submit" class="ghost-action" name="intent" value="save">保存任务</button>
+        <button type="submit" class="primary-action" name="intent" value="save_run">保存并运行</button>
+      </div>
+
+      <div id="preview-panel" class="preview-panel">
+        <div class="empty-state narrow">
+          <i data-lucide="search-check"></i>
+          <p>先点“生成预览”，系统会自动给你推荐搜索词和建议截止日期。</p>
+        </div>
+      </div>
+    </section>
+  </form>
+  {% else %}
+  <section class="panel warning-panel">
+    <div class="panel-head">
+      <div>
+        <span class="eyebrow">先补店铺</span>
+        <h3>当前还没有可选店铺</h3>
+      </div>
+    </div>
+    <p>先去设置页新增一张店铺卡，后面建任务就只需要点选，不需要手填店铺参数。</p>
+    <a class="primary-action" href="/settings">去设置页</a>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block aside %}
+<div class="aside-stack">
+  <section class="panel sticky-panel" x-data="{}">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">实时摘要</span>
+        <h3>当前任务配置</h3>
+      </div>
+    </div>
+    <div class="summary-stack">
+      <div class="summary-item">
+        <span>店铺</span>
+        <strong x-text="currentStore().store_name || '未选择'"></strong>
+      </div>
+      <div class="summary-item">
+        <span>仓库</span>
+        <strong x-text="currentStore().warehouse_target || '未设置'"></strong>
+      </div>
+      <div class="summary-item">
+        <span>类目</span>
+        <strong x-text="currentCategory().display_name || '未选择'"></strong>
+      </div>
+      <div class="summary-item">
+        <span>布局</span>
+        <strong x-text="layout || 'Any'"></strong>
+      </div>
+      <div class="summary-item">
+        <span>候选词</span>
+        <strong x-text="keywordCount"></strong>
+      </div>
+      <div class="summary-item">
+        <span>每词下载</span>
+        <strong x-text="imagesPerKeyword"></strong>
+      </div>
+    </div>
+    <div class="note-block">
+      <strong>类目提示</strong>
+      <ul class="hint-list">
+        <template x-for="warning in (currentCategory().warnings || []).slice(0, 2)" :key="warning">
+          <li x-text="warning"></li>
+        </template>
+      </ul>
+    </div>
+  </section>
+
+  {% if system_warnings %}
+  <section class="panel warning-panel">
+    <div class="panel-head compact">
+      <div>
+        <span class="eyebrow">系统告警</span>
+        <h3>当前仍可先测试</h3>
+      </div>
+    </div>
+    <ul class="warning-list">
+      {% for warning in system_warnings %}
+      <li>{{ warning }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function taskWizard(payload) {
+    return {
+      categories: payload.categories,
+      markets: payload.markets,
+      stores: payload.stores,
+      layoutDefaults: payload.layoutDefaults,
+      selectedCategory: payload.selectedCategory || "",
+      selectedMarket: payload.selectedMarket || payload.defaultMarket || "us",
+      selectedStore: payload.selectedStore || "",
+      selectedHoliday: payload.selectedHoliday || "",
+      seedMode: "guided_selection",
+      imageMode: "both",
+      runMode: "preview_then_run",
+      keywordCount: 3,
+      imagesPerKeyword: 2,
+      layout: "",
+      publishDeadline: "",
+      selectedSubjects: [],
+      selectedStyles: [],
+      init() {
+        const rememberedStore = window.localStorage.getItem("last_store_id");
+        const rememberedMarket = window.localStorage.getItem("last_market");
+        const rememberedCategory = window.localStorage.getItem("last_category");
+        if (!this.selectedStore && rememberedStore && this.stores[rememberedStore]) this.selectedStore = rememberedStore;
+        if (!this.selectedMarket && rememberedMarket) this.selectedMarket = rememberedMarket;
+        if (!this.selectedCategory && rememberedCategory && this.categories[rememberedCategory]) this.selectedCategory = rememberedCategory;
+        if (!this.selectedCategory) this.selectedCategory = Object.keys(this.categories)[0] || "";
+        if (!this.selectedStore) this.selectedStore = Object.keys(this.stores)[0] || "";
+        this.refreshCategory();
+        this.refreshMarket();
+        this.remember();
+      },
+      remember() {
+        window.localStorage.setItem("last_store_id", this.selectedStore || "");
+        window.localStorage.setItem("last_market", this.selectedMarket || "");
+        window.localStorage.setItem("last_category", this.selectedCategory || "");
+      },
+      currentCategory() {
+        return this.categories[this.selectedCategory] || {};
+      },
+      currentStore() {
+        return this.stores[this.selectedStore] || {};
+      },
+      holidayOptions() {
+        return (this.markets[this.selectedMarket] || {}).holiday_windows || [];
+      },
+      refreshMarket() {
+        const names = this.holidayOptions().map((item) => item.name);
+        if (this.selectedHoliday && !names.includes(this.selectedHoliday)) {
+          this.selectedHoliday = "";
+        }
+      },
+      refreshCategory() {
+        this.layout = this.layoutDefaults[this.selectedCategory] || "Any";
+        if (!this.selectedSubjects.length) {
+          this.selectedSubjects = (this.currentCategory().sample_subjects || []).slice(0, 1);
+        }
+        if (!this.selectedStyles.length) {
+          this.selectedStyles = (this.currentCategory().sample_styles || []).slice(0, 1);
+        }
+      },
+      toggleSubject(tag) {
+        if (this.selectedSubjects.includes(tag)) {
+          this.selectedSubjects = this.selectedSubjects.filter((item) => item !== tag);
+        } else {
+          this.selectedSubjects = [...this.selectedSubjects, tag];
+        }
+      },
+      toggleStyle(tag) {
+        if (this.selectedStyles.includes(tag)) {
+          this.selectedStyles = this.selectedStyles.filter((item) => item !== tag);
+        } else {
+          this.selectedStyles = [...this.selectedStyles, tag];
+        }
+      }
+    };
+  }
+</script>
+{% endblock %}
